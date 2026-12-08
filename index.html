@@ -1,0 +1,405 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Management System</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f2f4f8;
+            padding: 30px;
+        }
+
+        .container {
+            max-width: 750px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px #ddd;
+        }
+
+        h1 {
+            text-align: center;
+            color: #4a4e69;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: gray;
+            margin-bottom: 25px;
+        }
+
+        .task-form {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        input, select {
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 7px;
+            font-size: 15px;
+        }
+
+        #taskInput {
+            flex: 1;
+            min-width: 150px;
+        }
+
+        button {
+            padding: 12px 18px;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+            background: #6c63ff;
+            color: white;
+            font-size: 15px;
+        }
+
+        button:hover {
+            background: #5148d8;
+        }
+
+        .filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filters button {
+            background: #e9e9f5;
+            color: #333;
+        }
+
+        .filters button.active {
+            background: #6c63ff;
+            color: white;
+        }
+
+        .task {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            background: #f8f8fc;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            border-left: 5px solid #6c63ff;
+        }
+
+        .task.completed {
+            opacity: 0.6;
+        }
+
+        .task.completed .task-name {
+            text-decoration: line-through;
+        }
+
+        .task-info {
+            flex: 1;
+        }
+
+        .task-name {
+            font-size: 17px;
+            margin-bottom: 8px;
+            word-break: break-word;
+        }
+
+        .priority {
+            font-size: 13px;
+            color: #666;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 7px;
+            flex-wrap: wrap;
+        }
+
+        .done-btn {
+            background: #28a745;
+        }
+
+        .delete-btn {
+            background: #e63946;
+        }
+
+        .summary {
+            display: flex;
+            justify-content: space-around;
+            background: #f1efff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .summary p {
+            color: #555;
+            margin-top: 5px;
+        }
+
+        #emptyMessage {
+            text-align: center;
+            color: gray;
+            padding: 20px;
+        }
+
+        @media (max-width: 500px) {
+            body {
+                padding: 10px;
+            }
+
+            .container {
+                padding: 18px;
+            }
+
+            .task {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h1>Task Management System</h1>
+        <p class="subtitle">Organize your day and complete your tasks!</p>
+
+        <div class="summary">
+            <div>
+                <h2 id="totalTasks">0</h2>
+                <p>Total Tasks</p>
+            </div>
+
+            <div>
+                <h2 id="pendingTasks">0</h2>
+                <p>Pending</p>
+            </div>
+
+            <div>
+                <h2 id="completedTasks">0</h2>
+                <p>Completed</p>
+            </div>
+        </div>
+
+        <div class="task-form">
+
+            <input type="text" id="taskInput"
+                   placeholder="Enter your task">
+
+            <select id="priority">
+                <option value="Low">Low</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="High">High</option>
+            </select>
+
+            <button onclick="addTask()">Add Task</button>
+
+        </div>
+
+        <div class="filters">
+            <button class="active" onclick="filterTasks('All', this)">
+                All
+            </button>
+
+            <button onclick="filterTasks('Pending', this)">
+                Pending
+            </button>
+
+            <button onclick="filterTasks('Completed', this)">
+                Completed
+            </button>
+        </div>
+
+        <div id="taskList"></div>
+
+        <p id="emptyMessage">No tasks available.</p>
+
+    </div>
+
+    <script>
+        let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+        let currentFilter = "All";
+
+        function saveTasks() {
+            localStorage.setItem("tasks", JSON.stringify(tasks));
+        }
+
+        function addTask() {
+
+            let taskInput = document.getElementById("taskInput");
+            let priority = document.getElementById("priority").value;
+
+            let taskName = taskInput.value.trim();
+
+            if (taskName === "") {
+                alert("Please enter a task!");
+                return;
+            }
+
+            let task = {
+                id: Date.now(),
+                name: taskName,
+                priority: priority,
+                completed: false
+            };
+
+            tasks.push(task);
+
+            saveTasks();
+
+            taskInput.value = "";
+
+            displayTasks();
+        }
+
+        function completeTask(id) {
+
+            tasks = tasks.map(function(task) {
+
+                if (task.id === id) {
+                    task.completed = !task.completed;
+                }
+
+                return task;
+            });
+
+            saveTasks();
+            displayTasks();
+        }
+
+        function deleteTask(id) {
+
+            tasks = tasks.filter(function(task) {
+                return task.id !== id;
+            });
+
+            saveTasks();
+            displayTasks();
+        }
+
+        function filterTasks(filter, button) {
+
+            currentFilter = filter;
+
+            document.querySelectorAll(".filters button")
+                .forEach(function(btn) {
+                    btn.classList.remove("active");
+                });
+
+            button.classList.add("active");
+
+            displayTasks();
+        }
+
+        function displayTasks() {
+
+            let taskList = document.getElementById("taskList");
+            let emptyMessage = document.getElementById("emptyMessage");
+
+            taskList.innerHTML = "";
+
+            let filteredTasks = tasks.filter(function(task) {
+
+                if (currentFilter === "Pending") {
+                    return !task.completed;
+                }
+
+                if (currentFilter === "Completed") {
+                    return task.completed;
+                }
+
+                return true;
+            });
+
+            emptyMessage.style.display =
+                filteredTasks.length === 0 ? "block" : "none";
+
+            filteredTasks.forEach(function(task) {
+
+                let taskDiv = document.createElement("div");
+
+                taskDiv.className = "task";
+
+                if (task.completed) {
+                    taskDiv.classList.add("completed");
+                }
+
+                let taskInfo = document.createElement("div");
+                taskInfo.className = "task-info";
+
+                let taskName = document.createElement("h3");
+                taskName.className = "task-name";
+                taskName.textContent = task.name;
+
+                let priorityText = document.createElement("p");
+                priorityText.className = "priority";
+                priorityText.textContent =
+                    "Priority: " + task.priority;
+
+                taskInfo.appendChild(taskName);
+                taskInfo.appendChild(priorityText);
+
+                let actions = document.createElement("div");
+                actions.className = "task-actions";
+
+                let doneButton = document.createElement("button");
+                doneButton.className = "done-btn";
+                doneButton.textContent =
+                    task.completed ? "Undo" : "Complete";
+
+                doneButton.onclick = function() {
+                    completeTask(task.id);
+                };
+
+                let deleteButton = document.createElement("button");
+                deleteButton.className = "delete-btn";
+                deleteButton.textContent = "Delete";
+
+                deleteButton.onclick = function() {
+                    deleteTask(task.id);
+                };
+
+                actions.appendChild(doneButton);
+                actions.appendChild(deleteButton);
+
+                taskDiv.appendChild(taskInfo);
+                taskDiv.appendChild(actions);
+
+                taskList.appendChild(taskDiv);
+            });
+
+            document.getElementById("totalTasks").textContent =
+                tasks.length;
+
+            document.getElementById("pendingTasks").textContent =
+                tasks.filter(task => !task.completed).length;
+
+            document.getElementById("completedTasks").textContent =
+                tasks.filter(task => task.completed).length;
+        }
+
+        displayTasks();
+    </script>
+
+</body>
+</html>
